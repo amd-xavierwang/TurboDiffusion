@@ -51,15 +51,40 @@ if is_rocm:
         "-U__HIP_NO_HALF_OPERATORS__",
         "-U__HIP_NO_HALF_CONVERSIONS__",
     ]
-    
-    # Windows-specific: add C/C++ runtime libraries for clang-cl
+
+    # Platform-specific settings
     extra_libraries = []
     extra_link_args = []
+    cxx_flags = ["-O3", "-std=c++17", "-D__HIP_PLATFORM_AMD__"]
+
     if sys.platform == 'win32':
+        # Windows-specific: add C/C++ runtime libraries for clang-cl
         extra_libraries = ["msvcrt", "vcruntime", "ucrt"]
         # Force linking with MSVC C++ runtime
         extra_link_args = ["/DEFAULTLIB:msvcprt"]
-    
+    else:
+        # Linux-specific settings
+        cxx_flags.extend(["-fPIC", "-Wno-sign-compare"])
+        # Add amdhip64 library for Linux ROCm
+        extra_libraries = ["amdhip64"]
+
+        # Add ROCm include path explicitly to compiler flags for hipcc
+        rocm_path = os.environ.get("ROCM_PATH", "/opt/rocm")
+        rocm_include = str(Path(rocm_path) / "include")
+        hip_flags.append(f"-I{rocm_include}")
+        cxx_flags.append(f"-I{rocm_include}")
+
+    # Include directories
+    include_dirs = [str(ops_dir)]
+
+    # Prefer local rocWMMA if available, otherwise use system paths
+    if rocwmma_dir.exists():
+        include_dirs.insert(0, str(rocwmma_dir))
+    elif sys.platform != 'win32':
+        # On Linux, add system ROCm include path
+        rocm_path = os.environ.get("ROCM_PATH", "/opt/rocm")
+        include_dirs.insert(0, str(Path(rocm_path) / "include"))
+
     ext_modules = [
         CUDAExtension(
             name="turbo_diffusion_ops",
@@ -71,13 +96,10 @@ if is_rocm:
                 "turbodiffusion/ops/gemm/gemm_rocwmma.hip",
             ],
             extra_compile_args={
-                "cxx": ["-O3", "-std=c++17", "-D__HIP_PLATFORM_AMD__"],
+                "cxx": cxx_flags,
                 "nvcc": hip_flags,
             },
-            include_dirs=[
-                str(rocwmma_dir),
-                str(ops_dir),
-            ],
+            include_dirs=include_dirs,
             libraries=extra_libraries,
             extra_link_args=extra_link_args,
         )

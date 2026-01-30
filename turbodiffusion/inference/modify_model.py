@@ -135,7 +135,8 @@ def create_model(dit_path: str, args: argparse.Namespace) -> torch.nn.Module:
     if args.attention_type in ['sla', 'sagesla']:
         net = replace_attention(net, attention_type=args.attention_type, sla_topk=args.sla_topk)
     replace_linear_norm(net, replace_linear=args.quant_linear, replace_norm=not args.default_norm, quantize=False)
-    net.load_state_dict(state_dict, assign=True)
+    # Use strict=False to allow loading SLA checkpoints with original attention (ignores extra SLA keys)
+    net.load_state_dict(state_dict, assign=True, strict=(args.attention_type in ['sla', 'sagesla']))
     net = net.to(tensor_kwargs["device"]).eval()
     del state_dict
     return net

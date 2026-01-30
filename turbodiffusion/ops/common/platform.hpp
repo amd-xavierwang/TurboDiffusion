@@ -168,11 +168,19 @@ void launch_kernel_unified(
 ) {
     auto func = device_kernel_impl<Kernel>;
     if (ShmSize >= 48 * 1024) {
+#if TURBO_PLATFORM_HIP
+        TURBO_CHECK(turboFuncSetAttribute(
+            reinterpret_cast<const void*>(func),
+            turboFuncAttributeMaxDynamicSharedMemorySize,
+            static_cast<int>(ShmSize)
+        ));
+#else
         TURBO_CHECK(turboFuncSetAttribute(
             func,
             turboFuncAttributeMaxDynamicSharedMemorySize,
             ShmSize
         ));
+#endif
     }
 #if TURBO_PLATFORM_HIP
     hipLaunchKernelGGL(func, dim3(grid_shape), dim3(cta_shape), ShmSize, stream, params);

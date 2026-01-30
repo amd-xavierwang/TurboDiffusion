@@ -65,9 +65,9 @@ bool int8_gemm_rocwmma(
             auto func = rocwmma_gemm_kernel<Kernel>;
             if (ShmSize >= 48 * 1024) {
                 hipFuncSetAttribute(
-                    func,
+                    reinterpret_cast<const void*>(func),
                     hipFuncAttributeMaxDynamicSharedMemorySize,
-                    ShmSize
+                    static_cast<int>(ShmSize)
                 );
             }
             

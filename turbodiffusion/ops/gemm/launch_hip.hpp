@@ -51,9 +51,9 @@ bool int8_gemm_(
       auto func = device_kernel<Kernel>;
       if (ShmSize >= 48 * 1024) {
         hipFuncSetAttribute(
-          func,
+          reinterpret_cast<const void*>(func),
           hipFuncAttributeMaxDynamicSharedMemorySize,
-          ShmSize
+          static_cast<int>(ShmSize)
         );
       }
      hipLaunchKernelGGL(( func), dim3(grid_shape), dim3(block_shape), ShmSize, stream, 

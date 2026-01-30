@@ -35,11 +35,11 @@ void launch_kernel(
   auto func = device_kernel<Kernel>;
   if (ShmSize >= 48 * 1024) {
     CUDA_CHECK(hipFuncSetAttribute(
-      func,
+      reinterpret_cast<const void*>(func),
       hipFuncAttributeMaxDynamicSharedMemorySize,
-      ShmSize
+      static_cast<int>(ShmSize)
     ));
   }
- hipLaunchKernelGGL(( func), dim3(grid_shape), dim3(cta_shape), ShmSize, stream, params);
+  hipLaunchKernelGGL(func, dim3(grid_shape), dim3(cta_shape), ShmSize, stream, params);
   CUDA_CHECK(hipGetLastError());
 }

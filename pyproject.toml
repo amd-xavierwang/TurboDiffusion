@@ -20,8 +20,8 @@ classifiers = [
 dependencies = [
   "torch>=2.7.0",
   "torchvision",
-  "triton-windows>=3.3.0",
-  "flash-attn",
+  "triton-windows>=3.3.0; sys_platform == 'win32'",
+  "triton>=3.0.0; sys_platform != 'win32'",
   "einops",
   "numpy",
   "pillow",
@@ -35,9 +35,15 @@ dependencies = [
   "ftfy",
   "regex",
   "transformers",
-  "nvidia-ml-py",
   "prompt-toolkit>=3.0",
   "rich>=13.0",
+]
+
+[project.optional-dependencies]
+# NVIDIA-specific dependencies (not available on AMD)
+nvidia = [
+  "flash-attn",
+  "nvidia-ml-py",
 ]
 
 [build-system]
