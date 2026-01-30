@@ -15,6 +15,7 @@
 
 import argparse
 import math
+import time
 
 import torch
 from einops import rearrange, repeat
@@ -126,6 +127,8 @@ if __name__ == "__main__":
     ones = torch.ones(x.size(0), 1, device=x.device, dtype=x.dtype)
     total_steps = t_steps.shape[0] - 1
     net.cuda()
+    torch.cuda.synchronize()
+    start_time = time.perf_counter()
     for i, (t_cur, t_next) in enumerate(tqdm(list(zip(t_steps[:-1], t_steps[1:])), desc="Sampling", total=total_steps)):
         with torch.no_grad():
             v_pred = net(x_B_C_T_H_W=x.to(**tensor_kwargs), timesteps_B_T=(t_cur.float() * ones * 1000).to(**tensor_kwargs), **condition).to(
@@ -137,6 +140,9 @@ if __name__ == "__main__":
                 device=tensor_kwargs["device"],
                 generator=generator,
             )
+    torch.cuda.synchronize()
+    elapsed_time = time.perf_counter() - start_time
+    print(f"Sampling time: {elapsed_time:.3f}s")
     samples = x.float()
     net.cpu()
     torch.cuda.empty_cache()

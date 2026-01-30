@@ -27,5 +27,5 @@ python turbodiffusion/inference/wan2.1_t2v_infer.py \
     --num_samples 1 \
     --num_steps 4 \
     --quant_linear \
-    --attention_type sagesla \
+    --attention_type original \
     --sla_topk 0.1
